@@ -1,0 +1,26 @@
+[
+  {
+    "account": "111111111111",
+    "region": "eu-west-1",
+    "severity": "HIGH",
+    "type": "UnauthorizedAccess:EC2/SSHBruteForce",
+    "resource": "i-demo-eu-001",
+    "source": "GuardDuty"
+  },
+  {
+    "account": "222222222222",
+    "region": "us-east-1",
+    "severity": "MEDIUM",
+    "type": "Policy:S3/PublicAccess",
+    "resource": "s3-demo-us-002",
+    "source": "SecurityHub"
+  },
+  {
+    "account": "333333333333",
+    "region": "ap-southeast-1",
+    "severity": "CRITICAL",
+    "type": "UnauthorizedAccess:IAM/CompromisedCredentials",
+    "resource": "user-demo-003",
+    "source": "GuardDuty"
+  }
+]

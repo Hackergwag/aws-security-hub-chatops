@@ -1,0 +1,8 @@
+{
+  "source": "SIMULATED",
+  "type": "UnauthorizedAccess:EC2/SSHBruteForce",
+  "severity": "HIGH",
+  "region": "eu-west-1",
+  "resource": "i-0123456789abcdef0",
+  "description": "Simulated SSH brute-force activity for testing"
+}

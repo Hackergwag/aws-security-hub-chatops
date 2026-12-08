@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+build/
+*.pem
+*.key
+*.bak
+*.phase*-backup

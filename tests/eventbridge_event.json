@@ -1,0 +1,12 @@
+{
+  "source": "aws.securityhub",
+  "detail-type": "Security Hub Findings - Imported",
+  "region": "eu-west-1",
+  "detail": {
+    "severity": "HIGH",
+    "type": "UnauthorizedAccess:EC2/SSHBruteForce",
+    "region": "eu-west-1",
+    "resource": "i-demo123456",
+    "source": "GuardDuty"
+  }
+}

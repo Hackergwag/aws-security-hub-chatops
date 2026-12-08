@@ -1,0 +1,7 @@
+{
+  "source": "aws.guardduty",
+  "type": "Recon:EC2/PortProbeUnprotectedPort",
+  "severity": "HIGH",
+  "region": "eu-west-1",
+  "resource": "sg-soar-test"
+}

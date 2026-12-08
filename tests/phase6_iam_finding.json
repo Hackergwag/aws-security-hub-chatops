@@ -1,0 +1,7 @@
+{
+  "source": "aws.guardduty",
+  "type": "UnauthorizedAccess:IAMUser",
+  "severity": "HIGH",
+  "region": "eu-west-1",
+  "resource": "soar-test-user"
+}
