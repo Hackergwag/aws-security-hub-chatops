@@ -131,3 +131,40 @@ def store_audit_record(s3_client, bucket_name, finding, remediation_result):
         "object_key": object_key,
         "status": "STORED"
     }
+def normalize_finding(event):
+    finding = event.get("detail", event)
+
+    findings = finding.get("findings") or finding.get("Findings")
+    if findings:
+        finding = findings[0]
+
+    resources = finding.get("Resources", [])
+    resource = finding.get("resource", "Unknown")
+
+    if resources:
+        resource = resources[0].get("Id", resource)
+        if ":security-group/" in resource:
+            resource = resource.rsplit("/", 1)[-1]
+
+    severity = finding.get("severity", "UNKNOWN")
+    if isinstance(finding.get("Severity"), dict):
+        severity = finding["Severity"].get("Label", severity)
+
+    return {
+        "type": finding.get("Type", finding.get("type", "")),
+        "severity": severity,
+        "region": finding.get("Region", finding.get("region", "eu-west-1")),
+        "resource": resource,
+        "account": finding.get("AwsAccountId", "Unknown"),
+        "description": finding.get("Description", finding.get("description", ""))
+    }
+
+
+def is_safe_to_remediate(finding):
+    severity = str(finding.get("severity", "")).upper()
+    resource = finding.get("resource", "")
+
+    return (
+        severity in ("HIGH", "CRITICAL")
+        and resource not in ("", "Unknown", None)
+    )

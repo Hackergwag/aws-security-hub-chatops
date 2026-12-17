@@ -51,6 +51,7 @@ class FakeS3:
 
 
 class SOARTests(unittest.TestCase):
+
     def test_playbook_identification(self):
         self.assertEqual(
             engine.identify_playbook(
@@ -58,6 +59,32 @@ class SOARTests(unittest.TestCase):
             ),
             "IAM_USER_CONTAINMENT"
         )
+
+    def test_asff_finding_normalization(self):
+        event = {
+            "detail": {
+                "Findings": [{
+                    "Type": "Recon:EC2/PortProbeUnprotectedPort",
+                    "Severity": {"Label": "HIGH"},
+                    "Region": "eu-west-1",
+                    "AwsAccountId": "111111111111",
+                    "Resources": [{
+                        "Id": "arn:aws:ec2:eu-west-1:111111111111:security-group/sg-test"
+                    }]
+                }]
+            }
+        }
+
+        finding = engine.normalize_finding(event)
+
+        self.assertEqual(
+            finding["type"],
+            "Recon:EC2/PortProbeUnprotectedPort"
+        )
+        self.assertEqual(finding["severity"], "HIGH")
+        self.assertEqual(finding["region"], "eu-west-1")
+        self.assertEqual(finding["account"], "111111111111")
+        self.assertEqual(finding["resource"], "sg-test")
 
     def test_iam_containment(self):
         client = FakeIAM()
@@ -79,6 +106,27 @@ class SOARTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "STORED")
         self.assertIn("audit_id", client.record)
+
+
+
+
+
+
+class SafetyControlTests(unittest.TestCase):
+
+    def test_remediation_safety_controls(self):
+        self.assertTrue(engine.is_safe_to_remediate({
+            "severity": "HIGH", "resource": "sg-test"
+        }))
+        self.assertTrue(engine.is_safe_to_remediate({
+            "severity": "CRITICAL", "resource": "sg-test"
+        }))
+        self.assertFalse(engine.is_safe_to_remediate({
+            "severity": "MEDIUM", "resource": "sg-test"
+        }))
+        self.assertFalse(engine.is_safe_to_remediate({
+            "severity": "HIGH", "resource": "Unknown"
+        }))
 
 
 if __name__ == "__main__":

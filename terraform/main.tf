@@ -1,3 +1,18 @@
+data "aws_vpc" "default" {
+  default = true
+}
+
+data "aws_subnets" "default" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.default.id]
+  }
+}
+
+data "aws_security_group" "default" {
+  name   = "default"
+  vpc_id = data.aws_vpc.default.id
+}
 resource "aws_s3_bucket" "security_logs" {
   bucket = "bobby-security-logs-demo-2026"
 }
@@ -398,8 +413,24 @@ resource "aws_iam_role_policy" "soar_lambda" {
       {
         Effect = "Allow"
         Action = [
-          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSecurityGroups"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
           "ec2:RevokeSecurityGroupIngress"
+        ]
+        Resource = "arn:aws:ec2:*:000000000000:security-group/*"
+      },      {
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateNetworkInterface",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DeleteNetworkInterface",
+          "ec2:AssignPrivateIpAddresses",
+          "ec2:UnassignPrivateIpAddresses"
         ]
         Resource = "*"
       },
@@ -417,9 +448,12 @@ resource "aws_iam_role_policy" "soar_lambda" {
 
 resource "aws_cloudwatch_log_group" "soar_lambda" {
   name              = "/aws/lambda/security-hub-soar-remediator"
-  retention_in_days = 30
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.security_logs.arn
 }
-
+#checkov:skip=CKV_AWS_117:VPC deployment requires additional networking and outbound connectivity configuration.
+#checkov:skip=CKV_AWS_272:Code signing requires an AWS Signer profile and deployment signing workflow.
+#checkov:skip=CKV_AWS_116:DLQ requires additional SQS infrastructure; deferred to production hardening.
 resource "aws_lambda_function" "soar_remediator" {
   function_name    = "security-hub-soar-remediator"
   role             = aws_iam_role.soar_lambda.arn
@@ -427,7 +461,16 @@ resource "aws_lambda_function" "soar_remediator" {
   runtime          = "python3.12"
   filename         = "${path.module}/../build/soar-handler.zip"
   source_code_hash = filebase64sha256("${path.module}/../build/soar-handler.zip")
-  timeout          = 30
+  timeout                        = 30
+  reserved_concurrent_executions = 5
+  kms_key_arn                    = aws_kms_key.security_logs.arn
+  vpc_config {
+    subnet_ids         = data.aws_subnets.default.ids
+    security_group_ids = [data.aws_security_group.default.id]
+  }
+  tracing_config {
+    mode = "Active"
+  }
 
   environment {
     variables = {
